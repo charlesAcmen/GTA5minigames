@@ -25,23 +25,48 @@ export function GameHost({ program, onExit }: GameHostProps) {
   if (!ActiveGame) return null
 
   if (!session || session.runtime.signal.aborted) {
-    return <GameStatus message={`Loading ${program.name}...`} />
+    return <GameStatus message={`Loading ${program.name}...`} onExit={onExit} />
   }
 
   return (
     <GameErrorBoundary
       key={program.id}
       onError={() => session.dispose()}
-      fallback={<GameStatus message={`${program.name} failed to start.`} onExit={onExit} />}
+      fallback={
+        <GameStatus
+          message={`${program.name} failed to start.`}
+          onExit={onExit}
+        />
+      }
     >
-      <Suspense fallback={<GameStatus message={`Loading ${program.name}...`} />}>
+      <Suspense
+        fallback={
+          <GameStatus message={`Loading ${program.name}...`} onExit={onExit} />
+        }
+      >
         <ActiveGame runtime={session.runtime} />
       </Suspense>
     </GameErrorBoundary>
   )
 }
 
-function GameStatus({ message, onExit }: { message: string; onExit?: (result: GameResult) => void }) {
+function GameStatus({
+  message,
+  onExit,
+}: {
+  message: string
+  onExit?: (result: GameResult) => void
+}) {
+  useEffect(() => {
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onExit?.({ outcome: 'quit' })
+      }
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [onExit])
   return (
     <section className={styles.gameStatus} role="status">
       <span>{message}</span>
@@ -60,7 +85,10 @@ type GameErrorBoundaryProps = {
   onError: () => void
 }
 
-class GameErrorBoundary extends Component<GameErrorBoundaryProps, { failed: boolean }> {
+class GameErrorBoundary extends Component<
+  GameErrorBoundaryProps,
+  { failed: boolean }
+> {
   state = { failed: false }
 
   static getDerivedStateFromError() {

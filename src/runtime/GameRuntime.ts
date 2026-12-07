@@ -24,12 +24,16 @@ export class GameRuntimeSession {
   private readonly audioSession: GameAudioSession
   private disposed = false
 
-  constructor(audioEngine: AudioSessionFactory, onExit: (result: GameResult) => void) {
+  constructor(
+    audioEngine: AudioSessionFactory,
+    onExit: (result: GameResult) => void,
+  ) {
     this.audioSession = audioEngine.createSession()
     this.runtime = {
       signal: this.controller.signal,
       audio: this.audioSession,
       exit: (result = { outcome: 'quit' }) => {
+        if (this.disposed) return
         this.dispose()
         onExit(result)
       },

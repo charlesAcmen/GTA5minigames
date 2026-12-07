@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import desktopWallpaper from '../assets/desktop/windows.jpg'
+import desktopWallpaper from '../assets/desktop/gta-desktop.svg'
 import { findProgram } from '../games/registry'
 import type { GameResult } from '../runtime/GameRuntime'
 import { GameHost } from './GameHost'
@@ -12,10 +12,12 @@ const STAGE_HEIGHT = 720
 
 export function DesktopShell() {
   const [state, dispatch] = useReducer(shellReducer, initialShellState)
-  const [scale, setScale] = useState(() => Math.min(
-    window.innerWidth / STAGE_WIDTH,
-    window.innerHeight / STAGE_HEIGHT,
-  ))
+  const [scale, setScale] = useState(() =>
+    Math.min(
+      window.innerWidth / STAGE_WIDTH,
+      window.innerHeight / STAGE_HEIGHT,
+    ),
+  )
   const stateRef = useRef(state)
   stateRef.current = state
 
@@ -24,10 +26,13 @@ export function DesktopShell() {
   }, [])
 
   useEffect(() => {
-    const updateScale = () => setScale(Math.min(
-      window.innerWidth / STAGE_WIDTH,
-      window.innerHeight / STAGE_HEIGHT,
-    ))
+    const updateScale = () =>
+      setScale(
+        Math.min(
+          window.innerWidth / STAGE_WIDTH,
+          window.innerHeight / STAGE_HEIGHT,
+        ),
+      )
     window.addEventListener('resize', updateScale)
     return () => window.removeEventListener('resize', updateScale)
   }, [])
@@ -57,10 +62,17 @@ export function DesktopShell() {
         if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
           event.preventDefault()
           dispatch({ type: 'move-computer', direction: -1 })
-        } else if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') {
+        } else if (
+          event.key === 'ArrowDown' ||
+          event.key === 's' ||
+          event.key === 'S'
+        ) {
           event.preventDefault()
           dispatch({ type: 'move-computer', direction: 1 })
-        } else if (event.key === 'Enter' && currentState.computerSelected === 'external') {
+        } else if (
+          event.key === 'Enter' &&
+          currentState.computerSelected === 'external'
+        ) {
           event.preventDefault()
           dispatch({ type: 'open-external' })
         }
@@ -70,7 +82,8 @@ export function DesktopShell() {
       if (currentState.view === 'external') {
         if (event.key.startsWith('Arrow')) {
           event.preventDefault()
-          const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
+          const direction =
+            event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
           dispatch({ type: 'move-program', direction })
         } else if (event.key === 'Enter') {
           const program = findProgram(currentState.programSelected)
@@ -92,16 +105,21 @@ export function DesktopShell() {
       <div
         className={styles.stage}
         style={{
-          backgroundImage: `url(${desktopWallpaper})`,
+          backgroundImage: `url("${desktopWallpaper}")`,
           transform: `translate(-50%, -50%) scale(${scale})`,
         }}
         onClick={(event) => {
-          if (event.target === event.currentTarget) dispatch({ type: 'clear-selection' })
+          if (event.target === event.currentTarget)
+            dispatch({ type: 'clear-selection' })
         }}
       >
         <ShellWorkspace state={state} dispatch={dispatch} />
         {state.view === 'game' && activeProgram ? (
-          <GameHost key={activeProgram.id} program={activeProgram} onExit={exitGame} />
+          <GameHost
+            key={activeProgram.id}
+            program={activeProgram}
+            onExit={exitGame}
+          />
         ) : null}
       </div>
     </main>

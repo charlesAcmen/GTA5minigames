@@ -24,7 +24,7 @@ export function useGameLoop(
       const elapsed = Math.min(maxDeltaMs, Math.max(0, now - lastTime))
       lastTime = now
       callbackRef.current(elapsed)
-      frameId = requestAnimationFrame(animate)
+      if (!runtime.signal.aborted) frameId = requestAnimationFrame(animate)
     }
 
     runtime.signal.addEventListener('abort', stop, { once: true })
@@ -47,14 +47,30 @@ export function useGameKeyDown(
   useEffect(() => {
     if (runtime.signal.aborted) return
 
-    const handleKeyDown = (event: KeyboardEvent) => callbackRef.current(event)
-    window.addEventListener('keydown', handleKeyDown)
-    const stop = () => window.removeEventListener('keydown', handleKeyDown)
-    runtime.signal.addEventListener('abort', stop, { once: true })
-
-    return () => {
-      runtime.signal.removeEventListener('abort', stop)
-      stop()
-    }
+    return bindGameInput(runtime, {keydown: event => callbackRef.current(event)})
   }, [runtime])
+}
+
+/** Registers all game input as one abortable unit, including document visibility. */
+export function bindGameInput(runtime: GameRuntime, handlers: {
+  keydown?: (event: KeyboardEvent) => void
+  keyup?: (event: KeyboardEvent) => void
+  blur?: () => void
+  visibilitychange?: () => void
+}) {
+  if (runtime.signal.aborted) return () => {}
+  const removers: Array<() => void> = []
+  for (const [type, handler] of Object.entries(handlers)) {
+    if (!handler) continue
+    const target = type === 'visibilitychange' ? document : window
+    const listener = handler as EventListener
+    target.addEventListener(type, listener)
+    removers.push(() => target.removeEventListener(type, listener))
+  }
+  const stop = () => {
+    removers.splice(0).forEach(remove => remove())
+    runtime.signal.removeEventListener('abort', stop)
+  }
+  runtime.signal.addEventListener('abort', stop, {once: true})
+  return stop
 }

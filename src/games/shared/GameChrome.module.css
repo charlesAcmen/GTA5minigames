@@ -1,0 +1,61 @@
+.window {
+  position: absolute;
+  z-index: 20;
+  left: 186px;
+  top: 52px;
+  width: 900px;
+  height: 616px;
+  padding: 45px 10px 8px;
+  overflow: hidden;
+  background: #1a44b0;
+  border-radius: 9px;
+  box-shadow: 0 1px 2px #0003;
+}
+.continue {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.continue:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 6px;
+}
+.attempts {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 28px;
+}
+.attempts span {
+  display: block;
+  width: 8px;
+  background: #25ccd0;
+}
+.attempts .empty {
+  background: #3e3e3e;
+}
+.aero {
+  padding-top: 24px;
+  background: linear-gradient(#5c9cbe, #8dc5d9);
+  border: 1px solid #a0d6e5;
+  box-shadow: inset 0 0 0 2px #82c4de;
+}
+.titlebar {
+  position: absolute;
+  inset: 2px 6px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 20px;
+  font-size: 11px;
+  color: #d8ecf5;
+}
+.titlebar button {
+  background: #6cabc9;
+  border: 1px solid #abd7e8;
+  color: white;
+  cursor: pointer;
+}

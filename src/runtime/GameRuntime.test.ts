@@ -35,6 +35,8 @@ describe('GameRuntimeSession lifecycle', () => {
 
     session.runtime.exit({ outcome: 'success', score: 8 })
 
+    session.runtime.exit({ outcome: 'failure' })
+    expect(onExit).toHaveBeenCalledTimes(1)
     expect(onExit).toHaveBeenCalledWith({ outcome: 'success', score: 8 })
     expect(session.runtime.signal.aborted).toBe(true)
   })
