@@ -1,3 +1,4 @@
+import { seededRandom, nextSeed } from '../../runtime/random'
 export const COLUMN_COUNT = 8
 export const BUFFERED_ROW_COUNT = 8
 export const VISIBLE_ROW_COUNT = 7
@@ -45,6 +46,7 @@ export type BruteForceState = {
   columns: BruteForceColumn[]
   selectedColumn: number
   lives: number
+  seed: number
   remainingMs: number
   phase: BruteForcePhase
   flashVersion: number
@@ -76,9 +78,8 @@ function createColumn(
   random: () => number,
 ): BruteForceColumn {
   const targetIndex = Math.floor(random() * BUFFERED_ROW_COUNT)
-  const letters = Array.from(
-    { length: BUFFERED_ROW_COUNT },
-    () => randomLetter(targetLetter, random),
+  const letters = Array.from({ length: BUFFERED_ROW_COUNT }, () =>
+    randomLetter(targetLetter, random),
   )
   letters[targetIndex] = targetLetter
 
@@ -102,10 +103,12 @@ function createColumnSpeeds(count: number, random: () => number) {
     const baseline = start + (end - start) * progress
     const jitter = (random() * 2 - 1) * SPEED_JITTER
     const previous = speeds[index - 1]
-    speeds.push(Math.max(
-      previous - MAX_ADJACENT_SPEED_DELTA,
-      Math.min(previous + MAX_ADJACENT_SPEED_DELTA, baseline + jitter),
-    ))
+    speeds.push(
+      Math.max(
+        previous - MAX_ADJACENT_SPEED_DELTA,
+        Math.min(previous + MAX_ADJACENT_SPEED_DELTA, baseline + jitter),
+      ),
+    )
   }
 
   speeds.push(end)
@@ -114,16 +117,21 @@ function createColumnSpeeds(count: number, random: () => number) {
 
 function createColumns(password: string, random: () => number = Math.random) {
   const speeds = createColumnSpeeds(password.length, random)
-  return password.split('').map((letter, index) => createColumn(letter, speeds[index], random))
+  return password
+    .split('')
+    .map((letter, index) => createColumn(letter, speeds[index], random))
 }
 
-export function createInitialState(random: () => number = Math.random): BruteForceState {
+export function createInitialState(
+  random: () => number = Math.random,
+): BruteForceState {
   const password = GTA_PASSWORDS[Math.floor(random() * GTA_PASSWORDS.length)]
   return {
     password,
     columns: createColumns(password, random),
     selectedColumn: 0,
     lives: INITIAL_LIVES,
+    seed: Math.floor(random() * 0x100000000),
     remainingMs: GAME_DURATION_MS,
     phase: 'playing',
     flashVersion: 0,
@@ -132,15 +140,23 @@ export function createInitialState(random: () => number = Math.random): BruteFor
 }
 
 export function getLetterTop(column: BruteForceColumn, letterIndex: number) {
-  return wrap(letterIndex * ROW_STEP_PX + column.offsetPx, CYCLE_HEIGHT_PX) - ROW_STEP_PX
+  return (
+    wrap(letterIndex * ROW_STEP_PX + column.offsetPx, CYCLE_HEIGHT_PX) -
+    ROW_STEP_PX
+  )
 }
 
 function targetIsInHitArea(column: BruteForceColumn) {
-  const targetCenter = getLetterTop(column, column.targetIndex) + LETTER_LINE_HEIGHT_PX / 2
+  const targetCenter =
+    getLetterTop(column, column.targetIndex) + LETTER_LINE_HEIGHT_PX / 2
   return Math.abs(targetCenter - HIT_CENTER_Y) <= HIT_TOLERANCE_PX
 }
 
-function findNextUnlocked(columns: BruteForceColumn[], start: number, direction: 1 | -1) {
+function findNextUnlocked(
+  columns: BruteForceColumn[],
+  start: number,
+  direction: 1 | -1,
+) {
   for (let distance = 1; distance <= columns.length; distance += 1) {
     const candidate = wrap(start + distance * direction, columns.length)
     if (!columns[candidate].locked) return candidate
@@ -148,7 +164,10 @@ function findNextUnlocked(columns: BruteForceColumn[], start: number, direction:
   return start
 }
 
-function submitColumn(state: BruteForceState, requestedColumn?: number): BruteForceState {
+function submitColumn(
+  state: BruteForceState,
+  requestedColumn?: number,
+): BruteForceState {
   const columnIndex = requestedColumn ?? state.selectedColumn
   const column = state.columns[columnIndex]
   if (!column || column.locked) return state
@@ -157,7 +176,11 @@ function submitColumn(state: BruteForceState, requestedColumn?: number): BruteFo
     const lives = state.lives - 1
     return {
       ...state,
-      columns: lives > 0 ? createColumns(state.password) : state.columns,
+      columns:
+        lives > 0
+          ? createColumns(state.password, seededRandom(nextSeed(state.seed)))
+          : state.columns,
+      seed: nextSeed(state.seed),
       selectedColumn: 0,
       lives,
       phase: lives === 0 ? 'failure' : 'playing',
@@ -181,7 +204,9 @@ function submitColumn(state: BruteForceState, requestedColumn?: number): BruteFo
   return {
     ...state,
     columns,
-    selectedColumn: won ? columnIndex : findNextUnlocked(columns, columnIndex, 1),
+    selectedColumn: won
+      ? columnIndex
+      : findNextUnlocked(columns, columnIndex, 1),
     phase: won ? 'success' : 'playing',
     lockVersion: state.lockVersion + 1,
   }
@@ -191,22 +216,31 @@ export function bruteForceReducer(
   state: BruteForceState,
   action: BruteForceAction,
 ): BruteForceState {
-  if (action.type === 'restart') return createInitialState()
+  if (action.type === 'restart')
+    return createInitialState(seededRandom(nextSeed(state.seed)))
   if (state.phase !== 'playing') return state
 
   switch (action.type) {
     case 'advance': {
-      const activeElapsed = Math.min(state.remainingMs, Math.max(0, action.elapsedMs))
+      const activeElapsed = Math.min(
+        state.remainingMs,
+        Math.max(0, action.elapsedMs),
+      )
       const remainingMs = Math.max(0, state.remainingMs - activeElapsed)
       return {
         ...state,
-        columns: state.columns.map((column) => column.locked ? column : {
-          ...column,
-          offsetPx: wrap(
-            column.offsetPx + column.speedPxPerSecond * activeElapsed / 1_000,
-            CYCLE_HEIGHT_PX,
-          ),
-        }),
+        columns: state.columns.map((column) =>
+          column.locked
+            ? column
+            : {
+                ...column,
+                offsetPx: wrap(
+                  column.offsetPx +
+                    (column.speedPxPerSecond * activeElapsed) / 1_000,
+                  CYCLE_HEIGHT_PX,
+                ),
+              },
+        ),
         remainingMs,
         phase: remainingMs === 0 ? 'failure' : state.phase,
       }
@@ -214,7 +248,11 @@ export function bruteForceReducer(
     case 'move-column':
       return {
         ...state,
-        selectedColumn: findNextUnlocked(state.columns, state.selectedColumn, action.direction),
+        selectedColumn: findNextUnlocked(
+          state.columns,
+          state.selectedColumn,
+          action.direction,
+        ),
       }
     case 'select-column':
       return state.columns[action.column]?.locked
@@ -225,13 +263,4 @@ export function bruteForceReducer(
   }
 }
 
-export function formatCountdown(milliseconds: number) {
-  const clamped = Math.max(
-    0,
-    Math.ceil(milliseconds / TIMER_DISPLAY_STEP_MS) * TIMER_DISPLAY_STEP_MS,
-  )
-  const minutes = Math.floor(clamped / 60_000)
-  const seconds = Math.floor((clamped % 60_000) / 1_000)
-  const millis = clamped % 1_000
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}:${String(millis).padStart(3, '0')}`
-}
+export { formatCountdown } from '../../runtime/countdown'
