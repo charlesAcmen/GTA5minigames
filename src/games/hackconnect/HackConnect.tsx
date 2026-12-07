@@ -1,8 +1,10 @@
+import { GameWindow, Attempts, ContinuePanel } from '../shared/GameChrome'
 import { memo, useCallback, useReducer, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useGameAudio } from '../../audio/useGameAudio'
 import type { GameProps } from '../types'
 import { useGameKeyDown, useGameLoop } from '../../runtime/gameHooks'
+import securityIcon from './assets/security-globe.webp'
 import wordmark from './assets/wordmark.webp'
 import styles from './HackConnect.module.css'
 import {
@@ -15,41 +17,6 @@ import {
   hackConnectReducer,
   isSelected,
 } from './logic'
-
-function SecurityGlobeIcon() {
-  return (
-    <svg className={styles.securityIcon} viewBox="0 0 48 48" aria-hidden="true">
-      <defs>
-        <radialGradient id="security-ocean" cx="30%" cy="22%" r="78%">
-          <stop offset="0" stopColor="#b8e9ff" />
-          <stop offset=".46" stopColor="#4ea8ed" />
-          <stop offset="1" stopColor="#1765bc" />
-        </radialGradient>
-        <clipPath id="security-globe-clip">
-          <circle cx="24" cy="24" r="20.5" />
-        </clipPath>
-      </defs>
-      <circle cx="24" cy="24" r="21.5" fill="#d7f5ff" opacity=".9" />
-      <circle cx="24" cy="24" r="20.5" fill="url(#security-ocean)" />
-      <g clipPath="url(#security-globe-clip)" fill="#d9f3ff" opacity=".78">
-        <path d="M4 18 12 9l8-4 4 5-5 4-1 5-8 3Z" />
-        <path d="m30 5 10 5 5 9-7 1-5-4-7-2Z" />
-        <path d="m5 30 8-5 7 3 3 7-5 11-9-7Z" />
-        <path d="m34 27 11 1-3 13-9 5-4-9Z" />
-      </g>
-      <g fill="none" stroke="#e6f8ff" strokeOpacity=".48" strokeWidth=".8">
-        <ellipse cx="24" cy="24" rx="11" ry="20" />
-        <path d="M4 24h40M7 15h34M7 33h34" />
-      </g>
-      <g transform="translate(15 15)">
-        <path d="M4 8V5.8C4 2.6 6.2.5 9 .5s5 2.1 5 5.3V8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
-        <rect x="1.5" y="7" width="15" height="15" rx="1.5" fill="#fff" />
-        <circle cx="9" cy="13" r="2" fill="#6aaee0" />
-        <path d="M8.2 14.5h1.6l.7 4H7.5Z" fill="#6aaee0" />
-      </g>
-    </svg>
-  )
-}
 
 type NumberGridProps = {
   values: string[]
@@ -95,7 +62,11 @@ const NumberGrid = memo(function NumberGrid({
 })
 
 export function HackConnect({ runtime }: GameProps) {
-  const [state, dispatch] = useReducer(hackConnectReducer, undefined, createInitialState)
+  const [state, dispatch] = useReducer(
+    hackConnectReducer,
+    undefined,
+    createInitialState,
+  )
   const stateRef = useRef(state)
   const pointerRef = useRef({ x: 0, y: 0, deltaX: 0, deltaY: 0, ready: false })
   const gridBoundsRef = useRef<DOMRect | null>(null)
@@ -109,45 +80,59 @@ export function HackConnect({ runtime }: GameProps) {
     wrongVersion: state.flashVersion,
   })
 
-  useGameLoop(runtime, (elapsed) => {
-    if (stateRef.current.phase === 'playing') {
-      pendingElapsedRef.current += elapsed
-      if (pendingElapsedRef.current >= TIMER_UPDATE_INTERVAL_MS) {
-        dispatch({ type: 'advance', elapsedMs: pendingElapsedRef.current })
+  useGameLoop(
+    runtime,
+    (elapsed) => {
+      if (stateRef.current.phase === 'playing') {
+        pendingElapsedRef.current += elapsed
+        if (pendingElapsedRef.current >= TIMER_UPDATE_INTERVAL_MS) {
+          dispatch({ type: 'advance', elapsedMs: pendingElapsedRef.current })
+          pendingElapsedRef.current = 0
+        }
+      } else {
         pendingElapsedRef.current = 0
       }
-    } else {
-      pendingElapsedRef.current = 0
-    }
-  })
+    },
+    state.phase === 'playing',
+  )
 
-  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    const pointer = pointerRef.current
-    if (!pointer.ready) {
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const pointer = pointerRef.current
+      if (!pointer.ready) {
+        pointer.x = event.clientX
+        pointer.y = event.clientY
+        pointer.ready = true
+        return
+      }
+
+      pointer.deltaX += event.clientX - pointer.x
+      pointer.deltaY += event.clientY - pointer.y
       pointer.x = event.clientX
       pointer.y = event.clientY
-      pointer.ready = true
-      return
-    }
 
-    pointer.deltaX += event.clientX - pointer.x
-    pointer.deltaY += event.clientY - pointer.y
-    pointer.x = event.clientX
-    pointer.y = event.clientY
+      const horizontal = Math.abs(pointer.deltaX)
+      const vertical = Math.abs(pointer.deltaY)
+      if (
+        Math.max(horizontal, vertical) < 14 ||
+        stateRef.current.phase !== 'playing'
+      )
+        return
 
-    const horizontal = Math.abs(pointer.deltaX)
-    const vertical = Math.abs(pointer.deltaY)
-    if (Math.max(horizontal, vertical) < 14 || stateRef.current.phase !== 'playing') return
+      if (horizontal > vertical) {
+        dispatch({ type: 'move', delta: pointer.deltaX > 0 ? 1 : -1 })
+      } else {
+        dispatch({
+          type: 'move',
+          delta: pointer.deltaY > 0 ? GRID_COLUMNS : -GRID_COLUMNS,
+        })
+      }
 
-    if (horizontal > vertical) {
-      dispatch({ type: 'move', delta: pointer.deltaX > 0 ? 1 : -1 })
-    } else {
-      dispatch({ type: 'move', delta: pointer.deltaY > 0 ? GRID_COLUMNS : -GRID_COLUMNS })
-    }
-
-    pointer.deltaX = 0
-    pointer.deltaY = 0
-  }, [])
+      pointer.deltaX = 0
+      pointer.deltaY = 0
+    },
+    [],
+  )
 
   const resetPointer = useCallback(() => {
     pointerRef.current.ready = false
@@ -156,31 +141,42 @@ export function HackConnect({ runtime }: GameProps) {
     gridBoundsRef.current = null
   }, [])
 
-  const selectFromGridPointer = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    event.stopPropagation()
-    if (stateRef.current.phase !== 'playing') return
+  const selectFromGridPointer = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      event.stopPropagation()
+      if (stateRef.current.phase !== 'playing') return
 
-    const bounds = gridBoundsRef.current ?? event.currentTarget.getBoundingClientRect()
-    gridBoundsRef.current = bounds
-    const columnPosition = Math.min(
-      GRID_COLUMNS,
-      Math.max(0, ((event.clientX - bounds.left) / bounds.width) * GRID_COLUMNS),
-    )
-    const row = Math.min(
-      GRID_ROWS - 1,
-      Math.max(0, Math.floor(((event.clientY - bounds.top) / bounds.height) * GRID_ROWS)),
-    )
-    const index = Math.round(
-      row * GRID_COLUMNS + columnPosition - TARGET_LENGTH / 2,
-    )
+      const bounds = event.currentTarget.getBoundingClientRect()
+      gridBoundsRef.current = bounds
+      const columnPosition = Math.min(
+        GRID_COLUMNS,
+        Math.max(
+          0,
+          ((event.clientX - bounds.left) / bounds.width) * GRID_COLUMNS,
+        ),
+      )
+      const row = Math.min(
+        GRID_ROWS - 1,
+        Math.max(
+          0,
+          Math.floor(
+            ((event.clientY - bounds.top) / bounds.height) * GRID_ROWS,
+          ),
+        ),
+      )
+      const index = Math.round(
+        row * GRID_COLUMNS + columnPosition - TARGET_LENGTH / 2,
+      )
 
-    if (stateRef.current.selectionStart !== index) {
-      dispatch({ type: 'select', index })
-    }
-    pointerRef.current.ready = false
-    pointerRef.current.deltaX = 0
-    pointerRef.current.deltaY = 0
-  }, [])
+      if (stateRef.current.selectionStart !== index) {
+        dispatch({ type: 'select', index })
+      }
+      pointerRef.current.ready = false
+      pointerRef.current.deltaX = 0
+      pointerRef.current.deltaY = 0
+    },
+    [],
+  )
 
   const handleCellClick = useCallback((index: number, highlighted: boolean) => {
     if (highlighted) dispatch({ type: 'submit' })
@@ -194,6 +190,11 @@ export function HackConnect({ runtime }: GameProps) {
       return
     }
 
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault()
+      return
+    }
+    if (event.repeat && stateRef.current.phase !== 'playing') return
     if (stateRef.current.phase === 'failure') {
       event.preventDefault()
       dispatch({ type: 'restart' })
@@ -231,12 +232,13 @@ export function HackConnect({ runtime }: GameProps) {
     }
   })
 
-  const phaseMessage = state.phase === 'success'
-    ? 'Successfully connected to the host.'
-    : 'Failed to connect to the host.'
+  const phaseMessage =
+    state.phase === 'success'
+      ? 'Successfully connected to the host.'
+      : 'Failed to connect to the host.'
 
   return (
-    <section className={styles.window} aria-label="HackConnect.exe">
+    <GameWindow label="HackConnect.exe">
       <div
         className={styles.screen}
         onPointerMove={handlePointerMove}
@@ -244,20 +246,19 @@ export function HackConnect({ runtime }: GameProps) {
       >
         <header className={styles.header}>
           <div className={styles.brand}>
-            <SecurityGlobeIcon />
-            <img className={styles.wordmark} src={wordmark} alt="Connecting to the host" />
+            <img className={styles.securityIcon} src={securityIcon} alt="" />
+            <img
+              className={styles.wordmark}
+              src={wordmark}
+              alt="Connecting to the host"
+            />
           </div>
-          <div className={styles.signal} aria-label={`${state.lives} attempts remaining`}>
-            {Array.from({ length: 4 }, (_, index) => (
-              <span
-                className={index < state.lives ? styles.signalActive : styles.signalEmpty}
-                key={index}
-              />
-            ))}
-          </div>
+          <Attempts remaining={state.lives} className={styles.signal} />
         </header>
 
-        <div className={`${styles.target} ${state.phase === 'success' ? styles.targetSuccess : ''}`}>
+        <div
+          className={`${styles.target} ${state.phase === 'success' ? styles.targetSuccess : ''}`}
+        >
           {state.target.join('.')}
         </div>
         <div className={styles.timer}>{formatCountdown(state.remainingMs)}</div>
@@ -271,15 +272,26 @@ export function HackConnect({ runtime }: GameProps) {
             onCellClick={handleCellClick}
           />
         ) : (
-          <div className={styles.outcome}>
+          <ContinuePanel
+            className={styles.outcome}
+            onContinue={() =>
+              state.phase === 'failure'
+                ? dispatch({ type: 'restart' })
+                : runtime.exit({ outcome: 'success' })
+            }
+          >
             <div>{phaseMessage}</div>
-            <div>Press any key to continue.</div>
-          </div>
+            <div>Click or press a key to continue.</div>
+          </ContinuePanel>
         )}
         {state.flashVersion > 0 ? (
-          <div className={styles.errorFlash} key={state.flashVersion} aria-hidden="true" />
+          <div
+            className={styles.errorFlash}
+            key={state.flashVersion}
+            aria-hidden="true"
+          />
         ) : null}
       </div>
-    </section>
+    </GameWindow>
   )
 }

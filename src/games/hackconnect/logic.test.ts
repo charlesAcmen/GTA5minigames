@@ -31,7 +31,10 @@ describe('HackConnect submissions', () => {
   })
 
   it('wins inside the tolerance and spends a life outside it', () => {
-    const initial = { ...createInitialState(createSeededRandom(7)), targetStart: 20 }
+    const initial = {
+      ...createInitialState(createSeededRandom(7)),
+      targetStart: 20,
+    }
     const success = hackConnectReducer(
       { ...initial, selectionStart: 21 },
       { type: 'submit' },
@@ -55,4 +58,11 @@ describe('HackConnect submissions', () => {
     expect(next.remainingMs).toBe(0)
     expect(next.phase).toBe('failure')
   })
+})
+
+it('replays restart deterministically', () => {
+  const state = createInitialState(createSeededRandom(71))
+  expect(hackConnectReducer(state, { type: 'restart' })).toEqual(
+    hackConnectReducer(state, { type: 'restart' }),
+  )
 })
