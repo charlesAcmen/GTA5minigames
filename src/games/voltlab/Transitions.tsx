@@ -1,50 +1,78 @@
 import { COLORS, TIMING, VIEWBOX } from './designTokens'
 
-function ScanTexture() {
-  return <defs>
-    <pattern id="transitionScan" width="6" height="6" patternUnits="userSpaceOnUse">
-      <rect width="6" height="3" fill="#0a1013" opacity="0.48" />
-    </pattern>
-  </defs>
+function BootGraphic({ phaseMs }: { phaseMs: number }) {
+  // Resolution-independent reconstruction: the wave grows, then a wipe replaces it with type.
+  const animation = Math.max(0, Math.min(1, phaseMs / TIMING.introAnimationMs))
+  const waveWidth = Math.min(1, animation / 0.5) * 500
+  const textWidth = Math.max(0, Math.min(1, (animation - 0.43) / 0.52)) * 500
+  const wavePoints = [
+    '710,520', '727,520',
+    ...Array.from({ length: 14 }, (_, i) => `${739 + i * 33},${i % 2 === 0 ? 484 : 556}`),
+    '1201,520', '1210,520',
+  ].join(' ')
+  const progress = Math.max(0, Math.min(1, (phaseMs - TIMING.introAnimationMs) / TIMING.introLoadingMs))
+  const lit = Math.floor(progress * 28)
+  return (
+    <g aria-label="VOLTlab startup animation">
+      <defs>
+        <linearGradient id="voltBrand" x1="710" x2="1210" gradientUnits="userSpaceOnUse">
+          <stop offset="0.63" stopColor="#e8f1f4" />
+          <stop offset="0.66" stopColor={COLORS.brandBlue} />
+        </linearGradient>
+        <clipPath id="voltTypeReveal"><rect x="710" y="440" width={textWidth} height="140" /></clipPath>
+        <clipPath id="voltWaveReveal"><rect x={710 + textWidth} y="440" width={Math.max(0, waveWidth - textWidth)} height="140" /></clipPath>
+      </defs>
+      <g clipPath="url(#voltWaveReveal)">
+        <polyline points={wavePoints} fill="none" stroke="url(#voltBrand)" strokeWidth="14" strokeLinejoin="miter" />
+      </g>
+      <g clipPath="url(#voltTypeReveal)">
+        <text x="710" y="562" fontFamily="Arial, Helvetica, sans-serif" fontWeight="700"
+          fontSize="132" letterSpacing="-3" textLength="500" lengthAdjust="spacingAndGlyphs"
+          fill="url(#voltBrand)">VOLTlab</text>
+      </g>
+      {phaseMs >= TIMING.introAnimationMs ? (
+        <g aria-label={`Loading ${Math.round(progress * 100)} percent`}>
+          <rect x="710" y="598" width="500" height="55" fill="none" stroke={COLORS.brandBlue} strokeWidth="2" />
+          <rect x="718" y="606" width="484" height="39" fill="none" stroke={COLORS.brandBlue} opacity="0.35" />
+          {Array.from({ length: 28 }, (_, index) => (
+            <rect key={index} x={725 + index * 16.9} y="617" width="12" height="17"
+              fill={index < lit ? (progress > 0.85 ? COLORS.ledWhite : COLORS.brandBlue) : '#102631'} />
+          ))}
+        </g>
+      ) : null}
+    </g>
+  )
 }
 
 export function IntroScreen({ phaseMs }: { phaseMs: number }) {
-  const progress = Math.min(1, phaseMs / TIMING.introMs)
-  const lit = Math.floor(progress * 18)
-  return <svg viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`} role="status" aria-label="VOLTlab initializing">
-    <ScanTexture />
-    <rect width={VIEWBOX.width} height={VIEWBOX.height} fill="#050708" />
-    <rect width={VIEWBOX.width} height={VIEWBOX.height} fill="url(#transitionScan)" />
-    <g transform="translate(680 430)">
-      <text x="0" y="140" fill="#e2e7e9" fontFamily="Arial Black, sans-serif" fontSize="132" fontWeight="900" letterSpacing="-8">VOLT</text>
-      <text x="350" y="140" fill={COLORS.brandBlue} fontFamily="Arial Black, sans-serif" fontSize="132" fontWeight="900" letterSpacing="-8">lab</text>
-      <rect x="0" y="195" width="560" height="52" fill="#030405" stroke={COLORS.brandBlue} strokeWidth="3" />
-      {Array.from({ length: 18 }, (_, index) => <rect key={index} x={12 + index * 30} y="207" width="20" height="28"
-        fill={index < lit ? COLORS.brandBlue : '#102631'} opacity={index < lit ? 1 : 0.65} />)}
-    </g>
-  </svg>
+  return (
+    <svg viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`} role="status" aria-label="VOLTlab initializing">
+      <rect width="1920" height="1080" fill="#080d09" />
+      <BootGraphic phaseMs={phaseMs} />
+    </svg>
+  )
 }
 
-function ResistanceLogo() {
-  return <g transform="translate(700 420)" fill="none" strokeLinejoin="miter">
-    <path d="M0 0L60 130L120 0" stroke="#edf1f3" strokeWidth="36" />
-    <polyline points="160,0 205,105 250,0 295,105 340,0 385,105 430,0 475,105 520,0 555,80 600,80"
-      stroke={COLORS.brandBlue} strokeWidth="36" />
-  </g>
-}
-
-export function TerminalScreen({ outcome }: { outcome: 'success' | 'failure' }) {
+export function TerminalScreen({ outcome, phaseMs = TIMING.introMs }: {
+  outcome: 'success' | 'failure'
+  phaseMs?: number
+}) {
   const success = outcome === 'success'
-  return <svg viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`} role="status" aria-label={success ? 'Connection successful' : 'Connection failed'}>
-    <ScanTexture />
-    <rect width={VIEWBOX.width} height={VIEWBOX.height} fill="#050708" />
-    <rect width={VIEWBOX.width} height={VIEWBOX.height} fill="url(#transitionScan)" />
-    {success ? <ResistanceLogo /> : <g transform="translate(810 400)" stroke={COLORS.ledRed} strokeWidth="28"><path d="M0 0L300 260M300 0L0 260" /></g>}
-    <rect x="710" y="610" width="500" height="75" fill="#050708" stroke={success ? COLORS.brandBlue : COLORS.ledRed} strokeWidth="3" />
-    <text x="960" y="658" fill={COLORS.text} textAnchor="middle" fontSize="27" fontWeight="700" letterSpacing="1.5">
-      {success ? 'CONNECTION SUCCESSFUL' : 'CONNECTION FAILED'}
-    </text>
-    <text x="960" y="740" fill="#aeb6b9" textAnchor="middle" fontSize="18">PRESS ENTER TO RETURN</text>
-  </svg>
+  const accent = success ? COLORS.brandBlue : '#98635e'
+  return (
+    <svg viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`} role="status"
+      aria-label={success ? 'Connection successful' : 'Connection failed'}>
+      <rect width="1920" height="1080" fill="#080d09" />
+      <g transform="translate(0 -110)"><BootGraphic phaseMs={phaseMs} /></g>
+      <rect x="710" y="585" width="500" height="60" fill="none" stroke={accent} strokeWidth="2" />
+      <rect x="716" y="591" width="488" height="48" fill="none" stroke={accent} strokeOpacity="0.2" />
+      <text x="960" y="620" fill={COLORS.text} textAnchor="middle" fontSize="19" letterSpacing="0.8">
+        {success ? 'CONNECTION SUCCESSFUL' : 'CONNECTION FAILED'}
+      </text>
+      <text x="960" y="696" fill="#788184" textAnchor="middle" fontSize="17" letterSpacing="1.2">
+        {success ? 'TARGET VOLTAGE MATCHED' : 'BATTERY DEPLETED'}
+      </text>
+      <text x="1830" y="1035" fill="#b0b8bb" textAnchor="end" fontSize="18">Return ENTER</text>
+    </svg>
+  )
 }
-

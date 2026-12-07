@@ -42,7 +42,11 @@ export function SevenSegmentDigit({
 }: SevenSegmentDigitProps) {
   const enabled = digitSegments[String(digit)] ?? ''
   return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`} aria-hidden="true">
+    <g
+      transform={`translate(${x} ${y}) scale(${scale})`}
+      aria-hidden="true"
+      mask="url(#ledDots)"
+    >
       {Object.entries(segmentPaths).map(([segment, path]) => (
         <path
           d={path}
@@ -65,8 +69,18 @@ type DigitDisplayProps = {
   labelAbove?: boolean
 }
 
-export function DigitDisplay({ value, x, y, color, label, labelAbove = false }: DigitDisplayProps) {
-  const digits = String(Math.max(0, Math.min(999, Math.floor(value)))).padStart(3, '0')
+export function DigitDisplay({
+  value,
+  x,
+  y,
+  color,
+  label,
+  labelAbove = false,
+}: DigitDisplayProps) {
+  const digits = String(Math.max(0, Math.min(999, Math.floor(value)))).padStart(
+    3,
+    '0',
+  )
   return (
     <g aria-label={`${label} ${digits}`} role="img">
       {digits.split('').map((digit, index) => {
@@ -79,7 +93,13 @@ export function DigitDisplay({ value, x, y, color, label, labelAbove = false }: 
               stroke={COLORS.frame}
               strokeWidth="3"
             />
-            <SevenSegmentDigit digit={digit} x={cellX + 18} y={y + 15} scale={0.56} color={color} />
+            <SevenSegmentDigit
+              digit={digit}
+              x={cellX + 16}
+              y={y + 8.6}
+              scale={0.56}
+              color={color}
+            />
           </g>
         )
       })}
@@ -90,8 +110,9 @@ export function DigitDisplay({ value, x, y, color, label, labelAbove = false }: 
         fontSize="22"
         textAnchor="middle"
         letterSpacing="1"
-      >{label}</text>
+      >
+        {label}
+      </text>
     </g>
   )
 }
-
