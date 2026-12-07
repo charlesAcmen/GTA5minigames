@@ -1,6 +1,6 @@
 # GTA V 2D Minigames Web Recreation
 
-一个以 1280×720 GTA V 原生逻辑画布为基础的本地 Web 项目，目标是逐个复刻 GTA V 与 GTA Online 中出现的 2D 小游戏。目前 `HackConnect.exe`、`BruteForce.exe`、`DataCrack.exe` 与 `CasinoFingerprint.exe` 均可游玩。
+一个以 1280×720 GTA V 原生逻辑画布为基础的本地 Web 项目，目标是逐个复刻 GTA V 与 GTA Online 中出现的 2D 小游戏。目前 `HackConnect.exe`、`BruteForce.exe`、`DataCrack.exe`、`CasinoFingerprint.exe` 与 `VOLTlab.exe` 均可游玩。
 
 ## 本地运行
 
@@ -56,3 +56,5 @@ src/
 
 - 未打包 Rockstar 专有字体；普通界面文字暂用 Arial 字体栈，标题使用用户提供的原始 Wordmark 图片。
 - 赌场指纹使用用户提供的目标/碎片图，启动图从提供的参考截图局部提取；所有运行资源位于游戏自己的 `assets/`，游戏素材权属保持原样。当前为本地复刻，未部署。
+
+共享窗口、机会柱及结束按钮位于 `src/games/shared/GameChrome.tsx`。VOLTlab 选择左端后自动预览走线，↑↓ 切换右端，Enter 确认后线路闪烁；鼠标点击左右端点即可连接，Backspace 取回最近连接或取消预览，长按 Esc 退出。RESULT 包含当前预览，三路确认成功后同步闪烁并进入结束页。
