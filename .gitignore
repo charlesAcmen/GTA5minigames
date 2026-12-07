@@ -44,6 +44,8 @@ reference-repos/
 scripts/
 
 *.mp4
+*.webm
+*.gif
 *.jpg
 *.png
 files/
