@@ -119,14 +119,13 @@
 .signal img { width: 100%; height: 100%; object-fit: contain; opacity: .45; filter: grayscale(1); }
 .signal.currentSignal { outline: 2px solid #bbc2b1; outline-offset: 3px; }
 .signal.decoded img { opacity: 1; filter: grayscale(1) brightness(3); }
-.signal.unused { opacity: .5; background: linear-gradient(45deg, transparent 49.2%, #384335 49.5% 50.5%, transparent 50.8%), linear-gradient(-45deg, transparent 49.2%, #384335 49.5% 50.5%, transparent 50.8%); }
 .footerMicro { position: absolute; right: 5px; bottom: 3px; color: #418d87; font-size: 7px; }
 
 .dialog { position: absolute; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 292px; padding: 12px 11px 10px; border: 1px solid #cdd2c4; outline: 3px solid #020402; background: #030503; text-align: center; font-size: 12px; letter-spacing: .5px; box-shadow: inset 0 0 0 4px #10140e; }
 .progress { height: 31px; padding: 2px; margin-top: 12px; border: 1px solid #9ca592; background: #030503; text-align: left; }
 .progress i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #bac4b6 0 1px, #a4b1a0 1px 2px); }
-.dialog.feedback { display: flex; width: 430px; min-height: 110px; align-items: center; justify-content: center; gap: 32px; border: 2px solid #d6dbd1; outline: 2px solid #d6dbd1; outline-offset: 6px; color: #e2e6dd; background: #020302; box-shadow: none; font-size: 20px; font-weight: 900; letter-spacing: 2.4px; text-align: left; }
-.feedback b { display: grid; place-items: center; width: 48px; height: 50px; font: 900 37px Arial, sans-serif; color: #000; background: #e2e5df; }
+.dialog.feedback { --feedback-bg: #020302; --feedback-fg: #e2e6dd; --feedback-edge: #d6dbd1; display: flex; width: 430px; min-height: 110px; align-items: center; justify-content: center; gap: 32px; border: 2px solid var(--feedback-edge); outline: 2px solid var(--feedback-edge); outline-offset: 6px; color: var(--feedback-fg); background: var(--feedback-bg); box-shadow: none; font-size: 20px; font-weight: 900; letter-spacing: 2.4px; text-align: left; animation: feedbackFlash 550ms steps(1, end) 2; }
+.feedback b { display: grid; place-items: center; width: 48px; height: 50px; font: 900 37px Arial, sans-serif; color: var(--feedback-bg); background: var(--feedback-fg); }
 .feedback small { display: block; margin-top: 10px; font-size: 12px; font-weight: 900; letter-spacing: 1.4px; }
 
 .bootProgress { width: 316px; margin-top: 26px; padding: 8px 12px; border: 1px solid #a6a59a; text-align: center; font-size: 21px; letter-spacing: 1.5px; }
@@ -159,6 +158,10 @@
 .glitchBands i:nth-child(4) { top: 16%; height: 9px; background: #becbb0; animation-delay: -.07s; }
 
 @keyframes rotate { to { transform: rotate(360deg); } }
+@keyframes feedbackFlash {
+  0%, 49.99% { --feedback-bg: #020302; --feedback-fg: #e2e6dd; --feedback-edge: #d6dbd1; }
+  50%, 100% { --feedback-bg: #e2e6dd; --feedback-fg: #020302; --feedback-edge: #020302; }
+}
 @keyframes raster { from { transform: translateY(-30%); } to { transform: translateY(30%); } }
 @keyframes scramble { 50% { opacity: .2; transform: translateX(4px); } }
 @keyframes scanNoise { 0%, 60% { opacity: 0; } 20% { opacity: .15; } 40% { opacity: .23; } }

@@ -12,10 +12,16 @@ function selectAnswer(state: State, correct = true) {
 function check(state: State) {
   return reduce(reduce(state, { type: 'submit' }), { type: 'advance', elapsedMs: PROCESS_MS + FEEDBACK_MS })
 }
+function solveAll(state: State) {
+  for (let round = 0; round < state.sequence.length; round++) {
+    state = check(selectAnswer(state))
+  }
+  return state
+}
 
 describe('casino fingerprint puzzles', () => {
   it('finishes success playback without spending time or accepting puzzle input', () => {
-    const success = check(selectAnswer(check(selectAnswer(playing()))))
+    const success = solveAll(playing())
     expect(success.phase).toBe('success')
     const next = reduce(success, { type: 'advance', elapsedMs: SUCCESS_EXIT_MS + 1000 })
     expect(next.phaseMs).toBe(SUCCESS_EXIT_MS)
@@ -43,16 +49,22 @@ describe('casino fingerprint puzzles', () => {
     expect(state.selected).toHaveLength(3)
     expect(reduce(state, { type: 'submit' })).toBe(state)
   })
-  it('requires both rounds and preserves the shared connection clock and attempts', () => {
+  it('requires all four unique targets and preserves the shared connection clock and attempts', () => {
     let state = playing()
     expect(state.remainingMs).toBe(CONNECTION_MS)
-    expect(new Set(state.sequence).size).toBe(2)
-    state = check(selectAnswer(state))
-    expect(state.phase).toBe('playing')
-    expect(state.round).toBe(1)
-    expect(state.selected).toHaveLength(0)
-    expect(state.remainingMs).toBe(CONNECTION_MS - PROCESS_MS - FEEDBACK_MS)
-    state = check(selectAnswer(state))
+    expect(state.sequence).toHaveLength(4)
+    expect(new Set(state.sequence).size).toBe(4)
+    for (let round = 0; round < state.sequence.length; round++) {
+      state = check(selectAnswer(state))
+      expect(state.selected).toHaveLength(0)
+      if (round < state.sequence.length - 1) {
+        expect(state.phase).toBe('playing')
+        expect(state.round).toBe(round + 1)
+      }
+      expect(state.remainingMs).toBe(
+        CONNECTION_MS - (round + 1) * (PROCESS_MS + FEEDBACK_MS),
+      )
+    }
     expect(state.phase).toBe('success')
     expect(state.attempts).toBe(ATTEMPTS)
     expect(reduce(state, { type: 'advance', elapsedMs: CONNECTION_MS })).toEqual({ ...state, phaseMs: SUCCESS_EXIT_MS })

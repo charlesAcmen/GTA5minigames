@@ -345,21 +345,15 @@ export function CasinoFingerprint({ runtime }: GameProps) {
             <StatusLights />
           </small>
           <div className={styles.signalGrid}>
-            {Array.from({ length: 4 }, (_, i) => (
+            {state.sequence.map((print, i) => (
               <div
                 key={i}
-                className={`${styles.signal} ${i === state.round ? styles.currentSignal : ''} ${i < state.round || (finished && outcome === 'success') ? styles.decoded : ''} ${i >= state.sequence.length ? styles.unused : ''}`}
+                className={`${styles.signal} ${i === state.round ? styles.currentSignal : ''} ${i < state.round || (finished && outcome === 'success') ? styles.decoded : ''}`}
               >
-                {i < state.sequence.length ? (
-                  <img
-                    src={prints[state.sequence[i]]}
-                    alt={
-                      i < state.round
-                        ? 'Fingerprint decoded'
-                        : 'Fingerprint pending'
-                    }
-                  />
-                ) : null}
+                <img
+                  src={prints[print]}
+                  alt={i < state.round ? 'Fingerprint decoded' : 'Fingerprint pending'}
+                />
               </div>
             ))}
           </div>
