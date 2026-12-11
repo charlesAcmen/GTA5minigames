@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useGameAudio } from '../../audio/useGameAudio'
 import { bindGameInput, useGameLoop } from '../../runtime/gameHooks'
 import type { GameProps } from '../types'
 import { CircuitBoard } from './CircuitBoard'
@@ -187,6 +188,19 @@ export function VoltLab({ runtime }: GameProps) {
   )
   const stateRef = useRef(state)
   stateRef.current = state
+  useGameAudio(runtime, {
+    // Matched and transition are still part of the active play; play success once
+    // the terminal screen becomes visible, after the existing visual transition.
+    phase:
+      state.phase === 'success' || state.phase === 'failure'
+        ? state.phase
+        : 'playing',
+    moveToken: `${state.selectedSource}:${
+      state.editing?.path.map(({ col, row }) => `${col},${row}`).join(';') ?? ''
+    }`,
+    hitVersion: state.nextOrder,
+    wrongVersion: state.penalizedSignature ?? '',
+  })
   const svgRef = useRef<SVGSVGElement>(null)
   const tickRef = useRef(0)
   const escapeStartRef = useRef<number | null>(null)
@@ -349,8 +363,12 @@ export function VoltLab({ runtime }: GameProps) {
           onPointerDown={handlePointerDown}
         />
       ) : null}
-      {state.phase === 'success' ? <TerminalScreen outcome="success" phaseMs={state.phaseMs} /> : null}
-      {state.phase === 'failure' ? <TerminalScreen outcome="failure" phaseMs={state.phaseMs} /> : null}
+      {state.phase === 'success' || state.phase === 'failure' ? (
+        <TerminalScreen
+          outcome={state.phase}
+          phaseMs={state.phaseMs}
+        />
+      ) : null}
       <div className={styles.scan} aria-hidden="true" />
     </section>
   )

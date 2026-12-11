@@ -1,6 +1,6 @@
 import { COLORS, TIMING, VIEWBOX } from './designTokens'
 
-function BootGraphic({ phaseMs }: { phaseMs: number }) {
+function BrandGraphic({ phaseMs, showLoading = true }: { phaseMs: number; showLoading?: boolean }) {
   // Resolution-independent reconstruction: the wave grows, then a wipe replaces it with type.
   const animation = Math.max(0, Math.min(1, phaseMs / TIMING.introAnimationMs))
   const waveWidth = Math.min(1, animation / 0.5) * 500
@@ -13,7 +13,7 @@ function BootGraphic({ phaseMs }: { phaseMs: number }) {
   const progress = Math.max(0, Math.min(1, (phaseMs - TIMING.introAnimationMs) / TIMING.introLoadingMs))
   const lit = Math.floor(progress * 28)
   return (
-    <g aria-label="VOLTlab startup animation">
+    <g aria-label="VOLTlab brand animation">
       <defs>
         <linearGradient id="voltBrand" x1="710" x2="1210" gradientUnits="userSpaceOnUse">
           <stop offset="0.63" stopColor="#e8f1f4" />
@@ -30,7 +30,7 @@ function BootGraphic({ phaseMs }: { phaseMs: number }) {
           fontSize="132" letterSpacing="-3" textLength="500" lengthAdjust="spacingAndGlyphs"
           fill="url(#voltBrand)">VOLTlab</text>
       </g>
-      {phaseMs >= TIMING.introAnimationMs ? (
+      {showLoading && phaseMs >= TIMING.introAnimationMs ? (
         <g aria-label={`Loading ${Math.round(progress * 100)} percent`}>
           <rect x="710" y="598" width="500" height="55" fill="none" stroke={COLORS.brandBlue} strokeWidth="2" />
           <rect x="718" y="606" width="484" height="39" fill="none" stroke={COLORS.brandBlue} opacity="0.35" />
@@ -48,7 +48,7 @@ export function IntroScreen({ phaseMs }: { phaseMs: number }) {
   return (
     <svg viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`} role="status" aria-label="VOLTlab initializing">
       <rect width="1920" height="1080" fill="#080d09" />
-      <BootGraphic phaseMs={phaseMs} />
+      <BrandGraphic phaseMs={phaseMs} />
     </svg>
   )
 }
@@ -63,13 +63,13 @@ export function TerminalScreen({ outcome, phaseMs = TIMING.introMs }: {
     <svg viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`} role="status"
       aria-label={success ? 'Connection successful' : 'Connection failed'}>
       <rect width="1920" height="1080" fill="#080d09" />
-      <g transform="translate(0 -110)"><BootGraphic phaseMs={phaseMs} /></g>
-      <rect x="710" y="585" width="500" height="60" fill="none" stroke={accent} strokeWidth="2" />
-      <rect x="716" y="591" width="488" height="48" fill="none" stroke={accent} strokeOpacity="0.2" />
-      <text x="960" y="620" fill={COLORS.text} textAnchor="middle" fontSize="19" letterSpacing="0.8">
+      <g transform="translate(0 -110)"><BrandGraphic phaseMs={phaseMs} showLoading={false} /></g>
+      <rect x="710" y="480" width="500" height="60" fill="none" stroke={accent} strokeWidth="2" />
+      <rect x="716" y="486" width="488" height="48" fill="none" stroke={accent} strokeOpacity="0.2" />
+      <text x="960" y="515" fill={COLORS.text} textAnchor="middle" fontSize="19" letterSpacing="0.8">
         {success ? 'CONNECTION SUCCESSFUL' : 'CONNECTION FAILED'}
       </text>
-      <text x="960" y="696" fill="#788184" textAnchor="middle" fontSize="17" letterSpacing="1.2">
+      <text x="960" y="586" fill="#788184" textAnchor="middle" fontSize="17" letterSpacing="1.2">
         {success ? 'TARGET VOLTAGE MATCHED' : 'BATTERY DEPLETED'}
       </text>
       <text x="1830" y="1035" fill="#b0b8bb" textAnchor="end" fontSize="18">Return ENTER</text>

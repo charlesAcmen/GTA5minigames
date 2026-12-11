@@ -6,8 +6,8 @@ type GamePhase = 'playing' | 'success' | 'failure'
 type GameAudioState = {
   phase: GamePhase
   moveToken: number | string
-  hitVersion: number
-  wrongVersion: number
+  hitVersion: number | string
+  wrongVersion: number | string
 }
 
 export function useGameAudio(runtime: GameRuntime, state: GameAudioState) {
