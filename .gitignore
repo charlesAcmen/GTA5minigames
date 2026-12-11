@@ -48,5 +48,8 @@ scripts/
 *.gif
 *.jpg
 *.png
+# CasinoFingerprint runtime artwork is imported directly by the app.
+!src/games/casinofingerprint/assets/print_[0-3].png
+!src/games/casinofingerprint/assets/[0-3]/[0-3].png
 files/
 !files/docs/
