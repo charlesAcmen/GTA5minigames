@@ -50,6 +50,8 @@ src/
 
 各游戏的复刻规范见 `files/docs/` 下对应的 `*_REPLICA_SPEC.md`。赌场指纹的来源、录屏分析、参数依据及实现细节见 [CASINO_FINGERPRINT_REPLICA_SPEC.md](files/docs/CASINO_FINGERPRINT_REPLICA_SPEC.md)。修改实现时，应同步更新文档。
 
+VOLTlab 当前实现的界面坐标、颜色、动画与交互时序见 [VOLTlab 当前前端复现规范](docs/voltlab-current-ui-spec.md)；原视频研究资料和旧实施计划保留在 `files/VOLTlab/` 与 `files/docs/`。
+
 赌场指纹：从原有设备目录打开 `CasinoFingerprint.exe`。每题从 8 个候选中选 4 个匹配目标的碎片；方向键/WASD 移动，Enter/Space 切换选择，Tab 校验，Esc 退出；也支持鼠标/触屏。MVP 为两轮、4 分钟、6 次尝试，90 秒重排周期为暂定值。
 
 ## 当前限制
