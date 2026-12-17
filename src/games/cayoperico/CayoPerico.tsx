@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { useGameImages } from '../../runtime/gameImages'
 import { useGameAudio } from '../../audio/useGameAudio'
 import { bindGameInput, useGameLoop } from '../../runtime/gameHooks'
 import type { GameProps } from '../types'
@@ -13,25 +14,19 @@ import {
   EXIT_MS,
   LOADING_MS,
   PROCESSING_MS,
+  ROW_COUNT,
   cloneReducer,
   createInitialState,
   formatClock,
 } from './logic'
 import styles from './CayoPerico.module.css'
 
-const successImage = new Image()
-successImage.src = successAtlas
-
-function SuccessScreen({ frame }: { frame: number }) {
+function SuccessScreen({ frame, atlas }: { frame: number; atlas: HTMLImageElement }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d', { alpha: false })
-    if (!ctx) return
-    const render = () => drawExit(ctx, successImage, frame)
-    if (successImage.naturalWidth) render()
-    else successImage.addEventListener('load', render)
-    return () => successImage.removeEventListener('load', render)
-  }, [frame])
+    if (ctx) drawExit(ctx, atlas, frame)
+  }, [atlas, frame])
 
   return <canvas ref={canvas} className={styles.successField} width={2560} height={1440}
     role="status" aria-label="Print clone successful" />
@@ -85,6 +80,13 @@ function Panel({ title, children, className = '' }: { title: string; children: R
 
 export function CayoPerico({ runtime }: GameProps) {
   const [state, dispatch] = useReducer(cloneReducer, undefined, initialGameState)
+  const images = useGameImages(() => [
+    successAtlas, loadingIcon,
+    ...state.rounds.flatMap(({ target }) => [
+      fullPrintImage(target), signalPrintImage(target),
+      ...Array.from({ length: ROW_COUNT }, (_, row) => sliceImage(target, row)),
+    ]),
+  ])
   const currentRef = useRef(state)
   currentRef.current = state
   const tickRef = useRef(0)
@@ -103,7 +105,10 @@ export function CayoPerico({ runtime }: GameProps) {
     if (currentRef.current.phase !== 'timeout' && !(currentRef.current.phase === 'exit' && currentRef.current.phaseMs >= EXIT_MS)) {
       tickRef.current += elapsedMs
       if (currentRef.current.phase === 'exit' || tickRef.current >= 33) {
-        dispatch({ type: 'advance', elapsedMs: tickRef.current })
+        const elapsed = state.phase === 'loading' && !images
+          ? Math.min(tickRef.current, LOADING_MS - 1 - state.phaseMs)
+          : tickRef.current
+        if (elapsed > 0) dispatch({ type: 'advance', elapsedMs: elapsed })
         tickRef.current = 0
       }
     }
@@ -228,7 +233,7 @@ export function CayoPerico({ runtime }: GameProps) {
                 </div>}
           </div>}
       </>}
-      {state.phase === 'exit' && <SuccessScreen frame={Math.floor(state.phaseMs * 30 / 1000)} />}
+      {state.phase === 'exit' && images && <SuccessScreen atlas={images[0]} frame={Math.floor(state.phaseMs * 30 / 1000)} />}
     </main>
   )
 }

@@ -1,5 +1,8 @@
 import { useEffect, useReducer, useRef } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { useGameImages } from '../../runtime/gameImages'
+import closed from './assets/lester-closed.webp'
+import open from './assets/lester-open.webp'
 import { useGameAudio } from '../../audio/useGameAudio'
 import { useGameKeyDown, useGameLoop } from '../../runtime/gameHooks'
 import type { GameProps } from '../types'
@@ -10,12 +13,13 @@ import decoy2 from './assets/decoy-2.webp'
 import decoy3 from './assets/decoy-3.webp'
 const decoys = [decoy0, decoy1, decoy2, decoy3]
 import { BootSequence } from './BootSequence'
-import { bootTimeline } from './bootTimeline'
+import { BOOT_HOLD_MS, bootTimeline } from './bootTimeline'
 import { TerminalBackdrop } from './TerminalBackdrop'
 import { SuccessSequence } from './SuccessSequence'
 import { SUCCESS_EXIT_MS, successTimeline } from './successTimeline'
 import {
   ATTEMPTS,
+  BOOT_MS,
   PROCESS_MS,
   SCRAMBLE_MS,
   createInitialState,
@@ -110,13 +114,21 @@ export function CasinoFingerprint({ runtime }: GameProps) {
   const [state, dispatch] = useReducer(fingerprintReducer, undefined, () =>
     createInitialState(),
   )
+  const images = useGameImages(() => [
+    closed, open, ...decoys, ...prints,
+    ...state.sequence.flatMap(print => Array.from({ length: 4 }, (_, part) => pieceImage(print, part))),
+  ])
   const tickRef = useRef(0)
   useGameLoop(
     runtime,
     (elapsedMs) => {
       tickRef.current += elapsedMs
       if (tickRef.current >= 32) {
-        dispatch({ type: 'advance', elapsedMs: tickRef.current })
+        // Hold on INITIALIZING before the boot sequence reveals the board.
+        const elapsed = state.phase === 'boot'
+          ? Math.min(tickRef.current, (images ? BOOT_MS : BOOT_HOLD_MS) - state.phaseMs)
+          : tickRef.current
+        if (elapsed > 0) dispatch({ type: 'advance', elapsedMs: elapsed })
         tickRef.current = 0
       }
     },

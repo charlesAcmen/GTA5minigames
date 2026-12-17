@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { launchImages } from '../games/launchImages'
+import { warmImages } from '../runtime/gameImages'
 import desktopWallpaper from '../assets/desktop/gta-desktop.svg'
 import { findProgram } from '../games/registry'
 import type { GameResult } from '../runtime/GameRuntime'
@@ -18,6 +20,13 @@ export function DesktopShell() {
       window.innerHeight / STAGE_HEIGHT,
     ),
   )
+  const warmed = useRef(false)
+  useEffect(() => {
+    if (state.view !== 'external' || warmed.current) return
+    warmed.current = true
+    for (const urls of Object.values(launchImages)) if (urls) warmImages(urls)
+  }, [state.view])
+
   const stateRef = useRef(state)
   stateRef.current = state
 

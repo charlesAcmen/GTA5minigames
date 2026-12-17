@@ -8,11 +8,13 @@ export const BOOT_CUES = {
   tear: 15.65, tearEnd: 16.15, board: 16.2, content: 16.38,
 } as const
 
+const playbackEnd = BOOT_CUES.end - (BOOT_CUES.windows - BOOT_CUES.black)
+export const BOOT_HOLD_MS = Math.ceil(BOOT_MS * BOOT_CUES.full / playbackEnd)
+
 export function bootTimeline(elapsedMs: number) {
   // Omit the slowed reference's black hold. Preserve the speed of both sides
   // instead of redistributing the removed wait across the remaining animation.
   const omittedHold = BOOT_CUES.windows - BOOT_CUES.black
-  const playbackEnd = BOOT_CUES.end - omittedHold
   const playback = Math.max(0, Math.min(playbackEnd, elapsedMs / BOOT_MS * playbackEnd))
   const t = playback < BOOT_CUES.black ? playback : playback + omittedHold
   const c = BOOT_CUES

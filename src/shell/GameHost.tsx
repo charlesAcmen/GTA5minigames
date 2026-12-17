@@ -1,5 +1,7 @@
 import { Component, Suspense, useEffect, useState } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
+import { launchImages } from '../games/launchImages'
+import { useGameImages } from '../runtime/gameImages'
 import { useAudioEngine } from '../audio/AudioProvider'
 import type { ProgramDefinition } from '../games/types'
 import { GameRuntimeSession } from '../runtime/GameRuntime'
@@ -44,10 +46,17 @@ export function GameHost({ program, onExit }: GameHostProps) {
           <GameStatus message={`Loading ${program.name}...`} onExit={onExit} />
         }
       >
-        <ActiveGame runtime={session.runtime} />
+        <LaunchGate program={program} onExit={onExit}>
+          <ActiveGame runtime={session.runtime} />
+        </LaunchGate>
       </Suspense>
     </GameErrorBoundary>
   )
+}
+
+function LaunchGate({ program, onExit, children }: GameHostProps & { children: ReactNode }) {
+  const images = useGameImages(() => launchImages[program.id] ?? [])
+  return images ? children : <GameStatus message={`Loading ${program.name}...`} onExit={onExit} />
 }
 
 function GameStatus({
