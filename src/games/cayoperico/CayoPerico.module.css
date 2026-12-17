@@ -342,35 +342,17 @@
 .matchBox.timeoutBox { animation: none; }
 .timeoutBox { background: #2d342f; font-size: 21px; }
 
-.successField { position: absolute; inset: 0; overflow: hidden; background: #000; }
-.successWindow {
+.successField {
   position: absolute;
-  width: 290px;
-  height: 76px;
-  padding: 9px 15px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1px solid #114d27;
-  background: #010904;
-  color: #186737;
-  font-size: 21px;
-  line-height: 1.06;
-  letter-spacing: 2px;
-  white-space: nowrap;
-  box-shadow: 0 0 5px #0e5b2444;
-  animation: flyWindow 1.65s ease-out both;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  background: black;
 }
-.successWindow strong { font-size: 29px; font-weight: 400; }
-.brightWindow { background: #259448; color: #041708; border-color: #2a9d50; }
 
 @keyframes blink { 50% { opacity: .25; } }
 @keyframes matchFlash {
   0%, 65% { background: repeating-conic-gradient(#128848 0 25%, #0c7b3f 0 50%) 0 0 / 4px 4px; border-color: #86b295; }
   65.01%, 100% { background: #010503; border-color: #176435; }
-}
-@keyframes flyWindow {
-  0% { opacity: 0; transform: translate(-15px, 20px) scale(calc(var(--window-scale) * .75)); }
-  28%, 76% { opacity: 1; transform: translate(0, 0) scale(var(--window-scale)); }
-  100% { opacity: 0; transform: translate(15px, -14px) scale(calc(var(--window-scale) * 1.12)); }
 }

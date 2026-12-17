@@ -4,7 +4,7 @@ export const INITIAL_TIME_MS = 300_000
 export const LOADING_MS = 2_500
 export const PROCESSING_MS = 1_200
 export const MATCH_MS = 1_950
-export const EXIT_MS = 3_200
+export const EXIT_MS = 4_000
 
 export type Phase = 'loading' | 'playing' | 'processing' | 'matched' | 'exit' | 'timeout'
 export type Round = { target: number; initialSlices: number[]; scrambledRows: number[] }
